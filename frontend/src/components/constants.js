@@ -31,7 +31,10 @@ export const formatDuration = (ms) => {
   return [d && `${d}d`, h && `${h}h`, (m || (!d && !h)) && `${m}m`].filter(Boolean).join(' ');
 };
 
-export const formatDateTime = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+// SQLite CURRENT_TIMESTAMP values ("2026-10-15 09:21:35") are UTC without a zone marker
+export const parseDate = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2} \d/.test(v) ? new Date(`${v.replace(' ', 'T')}Z`) : new Date(v));
+
+export const formatDateTime = (iso) => (iso ? parseDate(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
 // <input type="datetime-local"> works in local time without a zone: convert to/from ISO (UTC)
 export const isoToLocalInput = (iso) => {
@@ -42,12 +45,12 @@ export const isoToLocalInput = (iso) => {
 export const localInputToIso = (value) => (value ? new Date(value).toISOString() : null);
 
 export const timeAgo = (iso) => {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  const s = Math.max(0, (Date.now() - parseDate(iso).getTime()) / 1000);
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString([], { dateStyle: 'medium' });
+  return parseDate(iso).toLocaleDateString([], { dateStyle: 'medium' });
 };
 
 const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

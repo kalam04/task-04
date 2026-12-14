@@ -24,7 +24,7 @@ import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAddAlt1';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { PRIORITIES, STATUSES, byValue, dueState, errorMessage, formatDuration, formatEstimate, isStaffRole } from '../components/constants';
+import { PRIORITIES, STATUSES, byValue, dueState, errorMessage, formatDateTime, formatDuration, formatEstimate, isStaffRole, timeAgo } from '../components/constants';
 import TaskDetailDialog from '../components/TaskDetailDialog';
 import { DeclineRequestDialog, HandOverDialog, RequestDeveloperDialog, respondToRequest } from '../components/Requests';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
@@ -442,7 +442,8 @@ export default function Tasks() {
   const statusOptions = (t) => {
     if (isAdmin) return STATUSES.map((s) => s.value);
     if (!canEdit(t) || ['completed', 'rejected'].includes(t.status)) return [];
-    return ['in_progress', 'completed', 'rejected'];
+    // A task started by mistake can go back to Pending (this also stops its timer)
+    return t.status === 'in_progress' ? ['pending', 'in_progress', 'completed', 'rejected'] : ['in_progress', 'completed', 'rejected'];
   };
   // Priority and estimate: admins always; the assignee while the task is still open
   const canEditEstimate = (t) => canEdit(t) && (isAdmin || !['completed', 'rejected'].includes(t.status));
@@ -737,6 +738,13 @@ export default function Tasks() {
                     {t.provided_by && (
                       <Typography variant="caption" color="text.secondary" component="div" noWrap>Provided by <b>{t.provided_by}</b></Typography>
                     )}
+                    {t.created_at && (
+                      <Tooltip title={formatDateTime(t.created_at)}>
+                        <Typography variant="caption" color="text.secondary" component="div" noWrap sx={{ width: 'fit-content' }}>
+                          Created{t.created_by_name ? <> by <b>{t.created_by_name}</b></> : ''} · {formatDateTime(t.created_at)} ({timeAgo(t.created_at)})
+                        </Typography>
+                      </Tooltip>
+                    )}
                     <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
                       {!!t.subtask_total && (
                         <Chip size="small" variant="outlined" icon={<ChecklistIcon />}
@@ -826,7 +834,8 @@ export default function Tasks() {
             }}>
               <ListItemIcon>{current && <CheckIcon fontSize="small" />}</ListItemIcon>
               <Chip size="small" variant="outlined" color={s.color} sx={{ cursor: 'inherit' }}
-                label={s.value === 'pending' && !current ? 'Reopen (Pending)' : s.label} />
+                label={s.value === 'pending' && !current
+                  ? (statusMenu.task.status === 'in_progress' ? 'Back to Pending' : 'Reopen (Pending)') : s.label} />
             </MenuItem>
           );
         })}

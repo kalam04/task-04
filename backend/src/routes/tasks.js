@@ -249,7 +249,10 @@ tasksRouter.patch('/:id/status', (req, res) => {
   if (!task) return res.status(404).json({ message: 'Task not found' });
   if (!canEditTask(req.user, task)) return forbidden(res);
   if (!STATUSES.includes(status)) return res.status(400).json({ message: 'Invalid status' });
-  if (isDev && status === 'pending') return res.status(403).json({ message: 'Only an admin can reopen a task' });
+  // Developers may move a task they started by mistake back to Pending, but only an admin reopens a closed one
+  if (isDev && status === 'pending' && task.status !== 'in_progress') {
+    return res.status(403).json({ message: 'Only an admin can reopen a task' });
+  }
   if (isDev && ['completed', 'rejected'].includes(task.status)) {
     return res.status(403).json({ message: 'This task is closed; ask an admin to reopen it' });
   }

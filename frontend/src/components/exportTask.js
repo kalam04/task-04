@@ -1,14 +1,10 @@
 // Plain-text summary export of tasks: key fields incl. created time, estimate and time logged.
 // Fixed-width layout so it reads well in any text editor.
-import { PRIORITIES, STATUSES, byValue, dueState, estimateSeconds, formatEstimate } from './constants';
+import { PRIORITIES, STATUSES, byValue, dueState, estimateSeconds, formatEstimate, parseDate as parseDbDate } from './constants';
 import { totalMs } from './useNow';
 
 // Dates arrive as "2026-10-18" (local day), "2026-10-15 09:21:35" (SQLite, UTC) or full ISO strings
-const parseDate = (v) => {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(`${v}T00:00`);
-  if (/^\d{4}-\d{2}-\d{2} \d/.test(v)) return new Date(`${v.replace(' ', 'T')}Z`);
-  return new Date(v);
-};
+const parseDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00`) : parseDbDate(v));
 const fmtDate = (v) => (v ? parseDate(v).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const fmtTime = (v) => parseDate(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 const fmtDateTime = (v) => (v ? `${fmtDate(v)} ${fmtTime(v)}` : '—');
